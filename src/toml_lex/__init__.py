@@ -8,8 +8,7 @@ import json
 import operator
 from typing import TYPE_CHECKING, SupportsIndex, overload
 
-from toml_lex._core.split_index import split_index
-from toml_lex._core.split_str import split_str
+from toml_lex._core.split import split
 
 if TYPE_CHECKING:
     from collections import abc
@@ -38,23 +37,3 @@ def quote(string: object, /, *, supports_index: bool = False) -> str:
     key = str(string)
     key.encode("utf-8")  # Reject surrogate code points
     return json.dumps(key, ensure_ascii=False).replace("\x7f", r"\u007f")
-
-
-@overload
-def split(string: object) -> list[str]:
-    """Split keys."""
-
-
-@overload
-def split(string: object, *, supports_index: bool = False) -> list[int | str]:
-    """Split keys."""
-
-
-def split(
-    string: object, *, supports_index: bool = False
-) -> list[str] | list[int | str]:
-    """Split keys."""
-    if supports_index:
-        return split_index(string)
-    else:
-        return split_str(string)

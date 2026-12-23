@@ -1,15 +1,14 @@
-"""Quote, join and split TOML keys."""
+"""Split dotted TOML keys, optionally interpreting integers as indices."""
 
 from __future__ import annotations
 
-__all__: list[str] = ["split_index"]
-
+__all__: list[str] = ["split"]
 
 import re
 import sys
 from string import hexdigits
 from tomllib import TOMLDecodeError
-from typing import Final
+from typing import Final, overload
 
 _ESCAPES: Final[dict[str, str]] = {
     "b": "\b",
@@ -119,12 +118,20 @@ def _basic(text: str, start: int) -> tuple[str, int]:
     raise _error(text, len(text), "Unterminated string")
 
 
-def split_index(string: object) -> list[str | int]:
-    """Parse str(string) as a TOML 1.1 dotted key.
+@overload
+def split(string: object) -> list[str]:
+    """Parse str(string) as a TOML 1.1 dotted key."""
 
-    The empty string represents join([]). A quoted empty key is one
-    component. Invalid keys raise tomllib.TOMLDecodeError.
-    """
+
+@overload
+def split(string: object, *, supports_index: bool) -> list[str | int]:
+    """Parse str(string) as a TOML 1.1 dotted key."""
+
+
+def split(
+    string: object, *, supports_index: bool = False
+) -> list[str] | list[str | int]:
+    """Parse str(string) as a TOML 1.1 dotted key."""
     bare: re.Match[str] | None
     integer: re.Match[str] | None
     key: str | int
@@ -132,7 +139,7 @@ def split_index(string: object) -> list[str | int]:
     pos: int
     text: str
     text = str(string).replace("\r\n", "\n")
-    if not text:
+    if not text.strip():
         return []
     keys = []
     pos = 0
@@ -142,7 +149,7 @@ def split_index(string: object) -> list[str | int]:
             key, pos = _basic(text, pos + 1)
         elif text.startswith("'", pos):
             key, pos = _literal(text, pos + 1)
-        elif integer := _INTEGER.match(text, pos):
+        elif supports_index and (integer := _INTEGER.match(text, pos)):
             try:
                 key = int(integer[0], 0)
             except ValueError as exc:
