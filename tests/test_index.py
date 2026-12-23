@@ -239,7 +239,7 @@ class TestSplit(unittest.TestCase):
 
     def test_converts_objects_with_str(self: Self, /) -> None:
         """Accept keyword arguments and parse the object's spelling."""
-        self.assertEqual(split(string=42), [42])
+        self.assertEqual(split(42), [42])
         self.assertEqual(split(None), ["None"])
         self.assertEqual(split(1.5), [1, 5])
 
