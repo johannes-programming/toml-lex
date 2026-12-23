@@ -6,7 +6,7 @@ requires = [
 
 [project]
 name = "toml-lex"
-version = "1.0.0.post0"
+version = "1.0.0.post1"
 description = "..."
 readme.content-type = "text/x-rst"
 readme.file = "README.rst"

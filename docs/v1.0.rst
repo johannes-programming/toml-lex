@@ -21,9 +21,6 @@ This project is strictly typed with ``mypy``.
 Features
 --------
 
-``toml_lex``
-''''''''''''
-
 ``join(items: Iterable[object], /, *, supports_index: bool = False) -> str``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
