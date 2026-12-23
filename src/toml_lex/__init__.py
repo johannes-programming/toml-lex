@@ -14,7 +14,9 @@ if TYPE_CHECKING:
     from collections import abc
 
 
-def join(keys: abc.Iterable[object], *, supports_index: bool = False) -> str:
+def join(
+    keys: abc.Iterable[object], /, *, supports_index: bool = False
+) -> str:
     """Join keys."""
     return ".".join(quote(x, supports_index=supports_index) for x in keys)
 

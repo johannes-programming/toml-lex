@@ -7,18 +7,12 @@ __all__: list[str] = ["TestJoin", "TestQuote", "TestSplit"]
 import sys
 import tomllib
 import unittest
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Any, Self
 
 from toml_lex import join, quote, split
 
 if TYPE_CHECKING:
     from collections import abc
-    from typing import Protocol
-
-    class _DecodeErrorContext(Protocol):
-        """Expose the exception captured by assertRaises."""
-
-        exception: tomllib.TOMLDecodeError
 
 
 class CustomKey:
@@ -288,11 +282,11 @@ class TestSplit(unittest.TestCase):
 
     def assert_decode_error(self: Self, /, text: str) -> None:
         """Compare the same malformed key with the running tomllib."""
-        actual: _DecodeErrorContext
-        reference: _DecodeErrorContext
-        with self.assertRaises(tomllib.TOMLDecodeError) as reference:
+        actual: Any
+        reference: Any
+        with self.assertRaises(Exception) as reference:
             tomllib.loads(text)
-        with self.assertRaises(tomllib.TOMLDecodeError) as actual:
+        with self.assertRaises(Exception) as actual:
             split(text)
         self.assertIs(type(actual.exception), type(reference.exception))
         self.assertEqual(actual.exception.args, reference.exception.args)
@@ -336,7 +330,7 @@ class TestSplit(unittest.TestCase):
 
     def assert_toml_11_error(self: Self, /, text: str, message: str) -> None:
         """Check one invalid TOML 1.1 escape."""
-        error: _DecodeErrorContext
+        error: Any
         with self.subTest(text=text):
             if sys.version_info >= (3, 15):
                 self.assert_decode_error(text)
