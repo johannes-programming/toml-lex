@@ -1,0 +1,63 @@
+Overview
+--------
+
+This project accesses a given TOML file.
+
+Installation
+------------
+
+To install ``toml-lex``, you can use ``pip``.
+Open your terminal and run:
+
+.. code-block:: shell
+
+    pip install toml-lex
+
+Typing
+------
+
+This project is strictly typed with ``mypy``.
+
+Features
+--------
+
+``toml_lex``
+''''''''''''
+
+``join(items: Iterable[object], /, *, supports_index: bool = False) -> None``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``quote(item: object, /, *, supports_index: bool = False) -> None``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``split(string: object, /, *, supports_index: bool = False) -> None``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Testing
+-------
+
+This project may be tested through its ``unittest`` scripts inside of its ``tests/`` directory.
+They in turn can be run by ``run_tests.py``.
+
+License
+-------
+
+This project is licensed under the MIT License.
+
+Links
+-----
+
+- Download: https://pypi.org/project/toml-lex/#files
+- Index: https://pypi.org/project/toml-lex/
+- Source: https://github.com/johannes-programming/toml-lex/
+- Website: https://toml-lex.johannes-programming.online/
+
+Impressum
+---------
+
+**Johannes Programming**
+
+- Name: Johannes
+- Email: johannes.programming@gmail.com
+- Homepage: https://www.johannes-programming.online/
+- Gravatar: https://www.johannes-programming.fyi/
