@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__all__: list[str] = ["split"]
+__all__: list[str] = ["split_index"]
 
 
 import re
@@ -23,6 +23,13 @@ _ESCAPES: Final[dict[str, str]] = {
 }
 _HEX_LENGTH: Final[dict[str, int]] = {"x": 2, "u": 4, "U": 8}
 _BARE: Final[re.Pattern[str]] = re.compile(r"[A-Za-z0-9_-]+")
+# Require a whole component so that e.g. 123abc remains a bare key.
+_INTEGER: Final[re.Pattern[str]] = re.compile(
+    r"(?:[+-]?(?:0|[1-9](?:_?[0-9])*)"
+    r"|0x[0-9A-Fa-f](?:_?[0-9A-Fa-f])*"
+    r"|0o[0-7](?:_?[0-7])*"
+    r"|0b[01](?:_?[01])*)(?=[. \t]|\Z)"
+)
 # Reject raw surrogates too, since join() requires valid UTF-8.
 _ILLEGAL: Final[str] = r"\x00-\x08\x0a-\x1f\x7f\ud800-\udfff"
 _LITERAL_ILLEGAL: Final[re.Pattern[str]] = re.compile(rf"[{_ILLEGAL}]")
@@ -112,15 +119,16 @@ def _basic(text: str, start: int) -> tuple[str, int]:
     raise _error(text, len(text), "Unterminated string")
 
 
-def split(string: object) -> list[str]:
+def split_index(string: object) -> list[str | int]:
     """Parse str(string) as a TOML 1.1 dotted key.
 
     The empty string represents join([]). A quoted empty key is one
     component. Invalid keys raise tomllib.TOMLDecodeError.
     """
     bare: re.Match[str] | None
-    key: str
-    keys: list[str]
+    integer: re.Match[str] | None
+    key: str | int
+    keys: list[str | int]
     pos: int
     text: str
     text = str(string).replace("\r\n", "\n")
@@ -134,6 +142,12 @@ def split(string: object) -> list[str]:
             key, pos = _basic(text, pos + 1)
         elif text.startswith("'", pos):
             key, pos = _literal(text, pos + 1)
+        elif integer := _INTEGER.match(text, pos):
+            try:
+                key = int(integer[0], 0)
+            except ValueError as exc:
+                raise _error(text, pos, "Integer index too large") from exc
+            pos = integer.end()
         elif bare := _BARE.match(text, pos):
             key, pos = bare[0], bare.end()
         elif not keys and pos < len(text):
