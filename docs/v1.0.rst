@@ -1,7 +1,7 @@
 Overview
 --------
 
-This project accesses a given TOML file.
+This project handles TOML keys and strings.
 
 Installation
 ------------

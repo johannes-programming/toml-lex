@@ -6,8 +6,8 @@ requires = [
 
 [project]
 name = "toml-lex"
-version = "1.0.0.post1"
-description = "..."
+version = "1.0.0.post2"
+description = "This project handles TOML keys and strings."
 readme.content-type = "text/x-rst"
 readme.file = "README.rst"
 keywords = []
