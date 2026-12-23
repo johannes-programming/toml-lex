@@ -22,20 +22,20 @@ def join(
 
 
 @overload
-def quote(string: object, /) -> str:
-    """Return a double-quoted TOML string for a key or value."""
+def quote(value: object, /) -> str:
+    """Return a double-quoted TOML value for a key or value."""
 
 
 @overload
-def quote(string: object, /, *, supports_index: bool = False) -> str:
-    """Return a double-quoted TOML string for a key or value."""
+def quote(value: object, /, *, supports_index: bool = False) -> str:
+    """Return a double-quoted TOML value for a key or value."""
 
 
-def quote(string: object, /, *, supports_index: bool = False) -> str:
-    """Return a double-quoted TOML string for a key or value."""
+def quote(value: object, /, *, supports_index: bool = False) -> str:
+    """Return a double-quoted TOML value for a key or value."""
     key: str
-    if supports_index and isinstance(string, SupportsIndex):
-        return str(operator.index(string))
-    key = str(string)
+    if supports_index and isinstance(value, SupportsIndex):
+        return str(operator.index(value))
+    key = str(value)
     key.encode("utf-8")  # Reject surrogate code points
     return json.dumps(key, ensure_ascii=False).replace("\x7f", r"\u007f")

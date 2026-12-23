@@ -119,26 +119,26 @@ def _basic(text: str, start: int) -> tuple[str, int]:
 
 
 @overload
-def split(string: object, /) -> list[str]:
-    """Parse str(string) as a TOML 1.1 dotted key."""
+def split(value: object, /) -> list[str]:
+    """Parse str(value) as a TOML 1.1 dotted key."""
 
 
 @overload
-def split(string: object, /, *, supports_index: bool) -> list[str | int]:
-    """Parse str(string) as a TOML 1.1 dotted key."""
+def split(value: object, /, *, supports_index: bool) -> list[str | int]:
+    """Parse str(value) as a TOML 1.1 dotted key."""
 
 
 def split(
-    string: object, /, *, supports_index: bool = False
+    value: object, /, *, supports_index: bool = False
 ) -> list[str] | list[str | int]:
-    """Parse str(string) as a TOML 1.1 dotted key."""
+    """Parse str(value) as a TOML 1.1 dotted key."""
     bare: re.Match[str] | None
     integer: re.Match[str] | None
     key: str | int
     keys: list[str | int]
     pos: int
     text: str
-    text = str(string).replace("\r\n", "\n")
+    text = str(value).replace("\r\n", "\n")
     if not text.strip():
         return []
     keys = []
