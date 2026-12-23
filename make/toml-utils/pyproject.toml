@@ -1,0 +1,214 @@
+[build-system]
+build-backend = "setuptools.build_meta"
+requires = [
+    "setuptools>=77.0",
+]
+
+[project]
+name = "toml-utils"
+version = "0.0.0+make"
+description = "..."
+readme.content-type = "text/x-rst"
+readme.file = "README.rst"
+keywords = []
+license = "MIT"
+license-files = [
+    "LICENSE.txt",
+]
+authors = [
+    { name = "Johannes", email = "johannes.programming@gmail.com" },
+]
+requires-python = ">=3.11"
+classifiers = [
+    "Natural Language :: English",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Typing :: Typed",
+]
+dependencies = [
+    "filelisting<3,>=2.0",
+    "packaging<27,>=26.3",
+    "superparsing<0.7,>=0.6",
+    "tomli-w<2,>=1.2",
+]
+urls.Download = "https://pypi.org/project/toml-utils/#files"
+urls.Index = "https://pypi.org/project/toml-utils/"
+urls.Source = "https://github.com/johannes-programming/toml-utils/"
+urls.Website = "https://toml-utils.johannes-programming.online/"
+scripts.toml_utils = "toml_utils:main"
+
+[tool.ruff]
+required-version = "<1,>=0.17"
+line-length = 79
+indent-width = 4
+preview = false
+format.indent-style = "space"
+lint.select = [
+    "ANN001",
+    "ANN002",
+    "ANN003",
+    "F401",
+    "F402",
+    "F403",
+    "F404",
+    "F405",
+    "F406",
+    "F407",
+    "F501",
+    "F502",
+    "F503",
+    "F504",
+    "F505",
+    "F506",
+    "F507",
+    "F508",
+    "F509",
+    "F521",
+    "F522",
+    "F523",
+    "F524",
+    "F525",
+    "F541",
+    "F601",
+    "F602",
+    "F621",
+    "F622",
+    "F631",
+    "F632",
+    "F633",
+    "F634",
+    "F701",
+    "F702",
+    "F704",
+    "F706",
+    "F707",
+    "F722",
+    "F811",
+    "F821",
+    "F822",
+    "F823",
+    "F841",
+    "F842",
+    "F901",
+    "FURB105",
+    "FURB110",
+    "FURB116",
+    "FURB122",
+    "FURB129",
+    "FURB132",
+    "FURB136",
+    "FURB157",
+    "FURB161",
+    "FURB162",
+    "FURB163",
+    "FURB164",
+    "FURB166",
+    "FURB167",
+    "FURB168",
+    "FURB169",
+    "FURB171",
+    "FURB177",
+    "FURB181",
+    "FURB187",
+    "FURB188",
+    "FURB192",
+    "I001",
+    "I002",
+    "PLE0604",
+    "PLE0605",
+    "RUF001",
+    "RUF002",
+    "RUF003",
+    "RUF005",
+    "RUF008",
+    "RUF009",
+    "RUF010",
+    "RUF012",
+    "RUF013",
+    "RUF015",
+    "RUF016",
+    "RUF017",
+    "RUF018",
+    "RUF019",
+    "RUF020",
+    "RUF021",
+    "RUF022",
+    "RUF023",
+    "RUF024",
+    "RUF026",
+    "RUF028",
+    "RUF030",
+    "RUF032",
+    "RUF033",
+    "RUF034",
+    "RUF036",
+    "RUF037",
+    "RUF040",
+    "RUF041",
+    "RUF043",
+    "RUF046",
+    "RUF048",
+    "RUF049",
+    "RUF051",
+    "RUF053",
+    "RUF057",
+    "RUF058",
+    "RUF059",
+    "RUF060",
+    "RUF061",
+    "RUF063",
+    "RUF064",
+    "RUF068",
+    "RUF071",
+    "RUF100",
+    "RUF101",
+    "RUF102",
+    "RUF103",
+    "RUF104",
+    "RUF200",
+    "TC001",
+    "TC002",
+    "TC003",
+    "TC004",
+    "TC005",
+    "TC006",
+    "TC007",
+    "TC010",
+    "UP001",
+    "UP003",
+    "UP004",
+    "UP006",
+    "UP007",
+    "UP008",
+    "UP009",
+    "UP010",
+    "UP012",
+    "UP015",
+    "UP018",
+    "UP019",
+    "UP025",
+    "UP029",
+    "UP034",
+    "UP035",
+    "UP037",
+    "UP039",
+    "UP050",
+]
+
+[tool.pyproject-fmt]
+indent = 4
+keep_full_version = true
+max_supported_python = "3.15"
+
+[tool.mypy]
+files = [
+    ".",
+]
+python_version = "3.11"
+strict = true
