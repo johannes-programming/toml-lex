@@ -2,16 +2,23 @@
 
 from __future__ import annotations
 
-__all__: list[str] = ["TestJoin", "TestQuote"]
+__all__: list[str] = ["TestJoin", "TestQuote", "TestSplit"]
 
+import sys
 import tomllib
 import unittest
 from typing import TYPE_CHECKING, Self
 
-from toml_lex import join, quote
+from toml_lex import join, quote, split
 
 if TYPE_CHECKING:
     from collections import abc
+    from typing import Protocol
+
+    class _DecodeErrorContext(Protocol):
+        """Expose the exception captured by assertRaises."""
+
+        exception: tomllib.TOMLDecodeError
 
 
 class CustomKey:
@@ -79,6 +86,7 @@ class TestQuote(unittest.TestCase):
         token = quote(text)
         document = f"{token} = {token}".encode()
         self.assertEqual(tomllib.loads(document.decode("utf-8")), {text: text})
+        self.assertEqual(split(token), [text])
 
     def test_round_trip_as_key_and_value(self: Self, /) -> None:
         """Check that parsing recovers each original string."""
@@ -129,19 +137,14 @@ class TestJoin(unittest.TestCase):
 
     def test_empty_iterable_returns_none(self: Self, /) -> None:
         """Check the implicit default for empty iterables."""
-        self.assertIsNone(join([]))
-        self.assertIsNone(join(iter(())))
-
-    def test_returns_default_unchanged(self: Self, /) -> None:
-        """Check that the exact default object is returned."""
-        default: object
-        for default in (object(), [], False, 0, "", "fallback"):
-            with self.subTest(default=default):
-                self.assertIs(join(iter(()), default=default), default)
+        self.assertEqual(join([]), "")
+        self.assertFalse(join([]))
+        self.assertEqual(join(iter(())), "")
+        self.assertFalse(join(iter(())))
 
     def test_empty_component_is_a_key(self: Self, /) -> None:
         """Distinguish empty key components from an empty iterable."""
-        self.assertEqual(join([""], "fallback"), '""')
+        self.assertEqual(join([""]), '""')
         self.assertEqual(join(["", "x", ""]), '""."x".""')
 
     def test_single_component(self: Self, /) -> None:
@@ -153,9 +156,7 @@ class TestJoin(unittest.TestCase):
         """Check that a generator of mixed objects is accepted."""
         keys: abc.Iterator[object]
         keys = (key for key in (CustomKey(), 0, False, None))
-        self.assertEqual(
-            join(keys, "fallback"), r'"a.b\"c"."0"."False"."None"'
-        )
+        self.assertEqual(join(keys), r'"a.b\"c"."0"."False"."None"')
 
     def test_string_iterates_over_characters(self: Self, /) -> None:
         """Check that each character becomes a component."""
@@ -172,9 +173,200 @@ class TestJoin(unittest.TestCase):
         )
 
     def test_default_does_not_hide_encoding_errors(self: Self, /) -> None:
-        """Propagate encoding errors even with a default."""
+        """Propagate encoding errors."""
         with self.assertRaises(UnicodeEncodeError):
-            join(["first", "\udfff", "last"], default="fallback")
+            join(["first", "\udfff", "last"])
+
+
+class TestSplit(unittest.TestCase):
+    """Test TOML 1.1 key parsing and both round trips."""
+
+    def test_empty_paths_and_keys(self: Self, /) -> None:
+        """Only the empty string denotes a path with no components."""
+        self.assertEqual(split(""), [])
+        self.assertEqual(split('""'), [""])
+        self.assertEqual(split("''"), [""])
+        self.assertEqual(split('"" . x . ""'), ["", "x", ""])
+
+    def test_mixed_components(self: Self, /) -> None:
+        """Ignore spaces and tabs only outside quoted components."""
+        self.assertEqual(
+            split("\t a-B_9 .\t' x.y ' . \"é\t#=\" . 001  "),
+            ["a-B_9", " x.y ", "é\t#=", "001"],
+        )
+        self.assertEqual(
+            split(r"""'a\b".c'."a\".b".c"""),
+            ['a\\b".c', 'a".b', "c"],
+        )
+        self.assertEqual(split("3.14159"), ["3", "14159"])
+
+    def test_converts_objects_with_str(self: Self, /) -> None:
+        """Accept keyword arguments and parse the object's spelling."""
+        self.assertEqual(split(string=42), ["42"])
+        self.assertEqual(split(None), ["None"])
+        self.assertEqual(split(1.5), ["1", "5"])
+
+    def test_escapes(self: Self, /) -> None:
+        """Decode escapes once, and only in basic strings."""
+        self.assertEqual(
+            split(r'"\b\t\n\f\r\e\"\\\x00\xE9\u002e\U0001F600"'),
+            ['\b\t\n\f\r\x1b"\\\x00é.😀'],
+        )
+        self.assertEqual(split(r'"\x5cn.\\e"'), [r"\n.\e"])
+        self.assertEqual(split(r"'\e\x41\u0041'"), [r"\e\x41\u0041"])
+        self.assertEqual(split(r'"\U0010FFFF"'), ["\U0010ffff"])
+
+    def test_split_after_join(self: Self, /) -> None:
+        """Stringify each object once and preserve every boundary."""
+        path: list[object]
+        paths: tuple[list[object], ...]
+        result: list[str]
+        paths = (
+            [],
+            [""],
+            ["a.b", "", 'x"y', "\n", "😀", "\\", "\x00\x7f"],
+            [CustomKey(), 42, False, None],
+        )
+        for path in paths:
+            with self.subTest(path=path):
+                result = split(join(iter(path)))
+                self.assertEqual(result, list(map(str, path)))
+                self.assertEqual(split(join(result)), result)
+
+    def test_join_after_split(self: Self, /) -> None:
+        """Normalize a key once and preserve its canonical spelling."""
+        expected: str
+        result: str
+        text: str
+        for text, expected in (
+            ("", ""),
+            ("''", '""'),
+            (" a . 'b.c' . 0 ", '"a"."b.c"."0"'),
+            (r'"\e\x41".b', r'"\u001bA"."b"'),
+        ):
+            with self.subTest(text=text):
+                result = join(split(text))
+                self.assertEqual(result, expected)
+                self.assertEqual(join(split(result)), result)
+
+    def test_invalid_paths(self: Self, /) -> None:
+        """Require a complete key without document syntax."""
+        text: str
+        for text in (
+            " \t",
+            ".",
+            ".a",
+            "a.",
+            "a. ",
+            "a..b",
+            "a. .b",
+            "a b",
+            "a'b'",
+            '"a"b',
+            "é",
+            "a\u00a0.b",
+            "a\n.b",
+            "a = 1",
+            "a # comment",
+            "[a]",
+            "'open",
+            '"open',
+            '"""a"""',
+            "'''a'''",
+            r'"\/"',
+            r'"\q"',
+            r'"\x1"',
+            r'"\xGG"',
+            r'"\u123"',
+            r'"\U00110000"',
+            r'"\uD800"',
+            r'"\uD83D\uDE00"',
+            r'"\U0000DFFF"',
+            r'"\UFFFFFFFF"',
+        ):
+            with self.subTest(text=text):
+                self.assertRaises(tomllib.TOMLDecodeError, split, text)
+
+    def assert_decode_error(self: Self, /, text: str) -> None:
+        """Compare the same malformed key with the running tomllib."""
+        actual: _DecodeErrorContext
+        reference: _DecodeErrorContext
+        with self.assertRaises(tomllib.TOMLDecodeError) as reference:
+            tomllib.loads(text)
+        with self.assertRaises(tomllib.TOMLDecodeError) as actual:
+            split(text)
+        self.assertIs(type(actual.exception), type(reference.exception))
+        self.assertEqual(actual.exception.args, reference.exception.args)
+        self.assertEqual(vars(actual.exception), vars(reference.exception))
+
+    def test_tomllib_errors(self: Self, /) -> None:
+        """Compare messages, positions and, on Python 3.14+, metadata."""
+        text: str
+        for text in (
+            ".a",
+            "é",
+            "a.",
+            "a. \t",
+            "a..b",
+            "a. .b",
+            "a b",
+            "a # comment",
+            "'open",
+            '"open',
+            'a."trailing\\',
+            'a."b\r\nc"',
+            "a.'b\r\nc'",
+            r'"é". "\q"',
+            r'"\u12G4"',
+            r'"\U00110000"',
+            r'"\ud800\udc00"',
+            r'"\UFFFFFFFF"',
+            r'"bad\q\UFFFFFFFF"',
+        ):
+            with self.subTest(text=text):
+                self.assert_decode_error(text)
+
+    def test_toml_11_errors(self: Self, /) -> None:
+        """Report errors after valid 1.1 escapes even on older Python."""
+        self.assert_toml_11_error(
+            r'"\xG0"', "Invalid hex value (at line 1, column 4)"
+        )
+        self.assert_toml_11_error(
+            r'"\e\x41\q"', "Unescaped '\\' in a string (at line 1, column 10)"
+        )
+
+    def assert_toml_11_error(self: Self, /, text: str, message: str) -> None:
+        """Check one invalid TOML 1.1 escape."""
+        error: _DecodeErrorContext
+        with self.subTest(text=text):
+            if sys.version_info >= (3, 15):
+                self.assert_decode_error(text)
+                return
+            with self.assertRaises(tomllib.TOMLDecodeError) as error:
+                split(text)
+            self.assertEqual(str(error.exception), message)
+
+    def test_raw_control_characters(self: Self, /) -> None:
+        """Allow a raw tab but reject other ASCII controls and DEL."""
+        self.assert_raw_controls("'")
+        self.assert_raw_controls('"')
+
+    def assert_raw_controls(self: Self, /, delimiter: str) -> None:
+        """Check raw control characters for one quote delimiter."""
+        codepoint: int
+        text: str
+        self.assertEqual(split(f"{delimiter}\t{delimiter}"), ["\t"])
+        for codepoint in (*range(9), *range(10, 32), 127):
+            text = f"{delimiter}{chr(codepoint)}{delimiter}"
+            with self.subTest(text=text):
+                self.assert_decode_error(text)
+
+    def test_raw_surrogates(self: Self, /) -> None:
+        """Reject keys that cannot be joined as valid UTF-8."""
+        text: str
+        for text in ('"\ud800"', "'\udfff'", '"\ud83d\ude00"'):
+            with self.subTest(text=text):
+                self.assertRaises(tomllib.TOMLDecodeError, split, text)
 
 
 if __name__ == "__main__":
